@@ -228,3 +228,66 @@ const count = options.count ?? 10;
 ```
 
 Если бы тут использовали `||`, то `0` заменился бы на `10`, что часто является ошибкой.
+
+## Создание и вызов асинхронной функции
+
+Пример создания и вызова асинхронной функции:
+
+```js
+async function showGreeting() {
+  const message = await getGreeting();
+  console.log(message);
+}
+
+showGreeting();
+```
+
+- Любая функция с ключевым словом async всегда возвращает Promise, даже если внутри просто return 'строка'
+- await можно использовать только внутри async-функции
+- Ошибки внутри async‑функции удобно обрабатывать через try...catch (как в примере выше) либо через .catch() при вызове
+
+## Отличие Promise.all() от Promise.allSettled()
+
+**Promise.all()**:
+
+- Поведение при ошибке: если хоть один промис отклоняется (reject), весь Promise.all сразу переходит в reject, и в .catch() приходит ошибка этого промиса. Остальные результаты не собираются
+- Результат при успехе: массив значений в порядке промисов
+
+**Promise.allSettled()**:
+
+Поведение при ошибке: не прерывается на первой ошибке, ждёт завершения всех промисов.
+Результат: массив объектов со статусом каждого промиса:
+
+```js
+{ status: 'fulfilled', value: ... }
+{ status: 'rejected', reason: ... }
+```
+
+Пример использования:
+
+```js
+const p1 = Promise.resolve('A');
+const p2 = Promise.resolve('B');
+const p3 = Promise.reject('Ошибка в C');
+
+Promise.allSettled([p1, p2, p3])
+  .then(results => {
+    console.log('Отчёт по всем промисам:', results);
+    // [
+    //   { status: 'fulfilled', value: 'A' },
+    //   { status: 'fulfilled', value: 'B' },
+    //   { status: 'rejected', reason: 'Ошибка в C' }
+    // ]
+
+    const fulfilled = results
+      .filter(r => r.status === 'fulfilled')
+      .map(r => r.value);
+
+    const rejected = results
+      .filter(r => r.status === 'rejected')
+      .map(r => r.reason);
+
+    console.log('Успешные:', fulfilled);        // ['A', 'B']
+    console.log('Упавшие:', rejected);          // ['Ошибка в C']
+  });
+```
